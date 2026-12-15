@@ -3,6 +3,13 @@
 Acordemos usa Python 3.5.10 y Django 1.11.7. El archivo `compose.yaml`
 define Gunicorn, Nginx y el almacenamiento persistente para Coolify.
 
+La actualización incremental se coordina en `migration/STATE.md` y
+`migration/PLAN.md`. Para validar una etapa con Docker local, ejecuta
+`python scripts/verify_migration.py`. El parámetro `--database` permite ensayar
+con un respaldo privado de SQLite y su carpeta `media/` adyacente. Las pruebas
+crean recursos aislados y guardan los resultados en `.migration-results/`,
+excluido de Git. El archivo `AGENTS.md` permite retomar el trabajo sin contexto.
+
 ## Desplegar en Coolify desde GitHub
 
 1. Sube los cambios al fork. En Coolify crea una aplicación desde el repositorio
