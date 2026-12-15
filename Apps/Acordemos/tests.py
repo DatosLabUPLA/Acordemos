@@ -2,6 +2,7 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 from django.test import TestCase, override_settings
+from django.contrib.auth.models import User
 from social_django.models import UserSocialAuth
 
 from Acordemos.auth_backends import GoogleOAuth2Callback
@@ -60,3 +61,23 @@ class AuthenticationTests(TestCase):
         )
         association = UserSocialAuth.objects.get(provider='google-oauth2', uid=profile['email'])
         self.assertEqual(self.client.session['_auth_user_id'], str(association.user_id))
+
+    def test_existing_google_association_keeps_original_user(self):
+        user = User.objects.create_user('existing', 'existing@example.org', 'existing-password')
+        UserSocialAuth.objects.create(user=user, provider='google-oauth2', uid=user.email)
+        host = 'acordemos.datoslab.cl'
+        start = self.client.get('/auth/login/google-oauth2/', HTTP_HOST=host, secure=True)
+        state = parse_qs(urlsplit(start['Location']).query)['state'][0]
+        with patch.object(GoogleOAuth2Callback, 'request_access_token',
+                          return_value={'access_token': 'test-token'}):
+            with patch.object(GoogleOAuth2Callback, 'get_json', return_value={
+                'sub': 'existing-google-id', 'email': user.email,
+            }):
+                response = self.client.get(
+                    '/auth/google/callback', {'code': 'test-code', 'state': state},
+                    HTTP_HOST=host, secure=True,
+                )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(User.objects.count(), 1)
+        self.assertEqual(UserSocialAuth.objects.count(), 1)
+        self.assertEqual(self.client.session['_auth_user_id'], str(user.pk))
