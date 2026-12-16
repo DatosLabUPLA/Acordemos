@@ -7,6 +7,7 @@ from pathlib import Path
 import secrets
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import uuid
 
@@ -18,10 +19,17 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--database', type=Path, help='Consistent private SQLite backup (read-only source)')
     parser.add_argument('--media', type=Path, help='Private media directory; defaults to backup sibling media/')
+    parser.add_argument('--from-image', help='Previous-stage WSGI image used to create a legacy synthetic database')
     args = parser.parse_args()
+    if args.database and args.from_image:
+        parser.error('Choose either --database or --from-image')
     project = 'acordemos-check-' + uuid.uuid4().hex[:12]
     environment = dict(os.environ, DJANGO_SECRET_KEY=secrets.token_urlsafe(48),
-                       DJANGO_ALLOWED_HOSTS='acordemos.test', COMPOSE_PROJECT_NAME=project)
+                       DJANGO_ALLOWED_HOSTS='acordemos.test', COMPOSE_PROJECT_NAME=project,
+                       GOOGLE_OAUTH2_KEY='test-client', GOOGLE_OAUTH2_SECRET='test-secret',
+                       DJANGO_EMAIL_BACKEND='django.core.mail.backends.dummy.EmailBackend',
+                       EMAIL_HOST='localhost', EMAIL_PORT='587', EMAIL_HOST_USER='',
+                       EMAIL_HOST_PASSWORD='', DEFAULT_FROM_EMAIL='test@example.org')
     compose = ['docker', 'compose', '--env-file', '.env.example', '-p', project, '-f', 'compose.yaml']
     evidence = ROOT / '.migration-results' / project
     evidence.mkdir(parents=True)
@@ -72,6 +80,7 @@ def main():
     if args.media:
         args.media = args.media.resolve(strict=True)
     try:
+        run([sys.executable, '-m', 'unittest', 'discover', '-s', 'scripts', '-p', 'test_*.py'])
         print('Building isolated production images', flush=True)
         run(compose + ['build'])
         execute_command = ['python', '-Wd', 'manage.py']
@@ -96,12 +105,24 @@ def main():
                     source.close()
                 run(['docker', 'cp', str(target), container + ':/data/import/GestorAcuerdos.sqlite3'])
         else:
-            execute('django', 'env', 'ACORDEMOS_DATA_DIR=/data/import',
-                    'python', 'manage.py', 'migrate', '--noinput')
-            execute('django', 'env', 'ACORDEMOS_DATA_DIR=/data/import',
-                    'python', 'manage.py', 'shell', '-c',
-                    "from django.contrib.auth.models import User; "
-                    "User.objects.create_user('fixture','fixture@example.org','fixture-only-password')")
+            seed = ("from django.contrib.auth.models import User; "
+                    "User.objects.create_user('fixture','fixture@example.org','fixture-only-password',"
+                    "last_name='Legacy surname')")
+            if args.from_image:
+                mounts = json.loads(run(['docker', 'inspect', container]))[0]['Mounts']
+                volume = next(m['Name'] for m in mounts if m['Destination'] == '/data')
+                if not volume.startswith(project + '_'):
+                    raise RuntimeError('Legacy fixture volume does not belong to test project')
+                previous = ['docker', 'run', '--rm', '-e', 'DJANGO_SECRET_KEY',
+                            '-e', 'ACORDEMOS_DATA_DIR=/data/import', '-v', volume + ':/data',
+                            '--entrypoint', 'python', args.from_image, 'manage.py']
+                run(previous + ['migrate', '--noinput'])
+                run(previous + ['shell', '-c', seed])
+            else:
+                execute('django', 'env', 'ACORDEMOS_DATA_DIR=/data/import',
+                        'python', 'manage.py', 'migrate', '--noinput')
+                execute('django', 'env', 'ACORDEMOS_DATA_DIR=/data/import',
+                        'python', 'manage.py', 'shell', '-c', seed)
         expected_data = json.loads(execute('django', 'python', 'scripts/database_fingerprint.py',
                                            '/data/import/GestorAcuerdos.sqlite3'))
         execute('django', 'python', '-c', "open('/data/media/check.txt','wb').write(b'attachment')")
@@ -132,6 +153,7 @@ def main():
                           'import django,sys; print(django.get_version()); print(sys.version.split()[0])').splitlines()
         report = {'passed': True, 'django': version[0], 'python': version[1],
                   'source': 'private-backup' if args.database else 'synthetic',
+                  'from_image': args.from_image,
                   'tables': expected_data, 'source_unchanged': True,
                   'container_recreation': True, 'media_files': len(expected_media)}
         (evidence / 'result.json').write_text(json.dumps(report, indent=2), encoding='utf-8')

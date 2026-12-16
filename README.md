@@ -9,6 +9,8 @@ La actualización incremental se coordina en `migration/STATE.md` y
 con un respaldo privado de SQLite y su carpeta `media/` adyacente. Las pruebas
 crean recursos aislados y guardan los resultados en `.migration-results/`,
 excluido de Git. El archivo `AGENTS.md` permite retomar el trabajo sin contexto.
+El parámetro `--from-image` permite comprobar la actualización desde una base
+sintética creada por la imagen WSGI de la etapa anterior.
 
 ## Desplegar en Coolify desde GitHub
 

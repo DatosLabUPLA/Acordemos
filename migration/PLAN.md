@@ -37,6 +37,10 @@ stage. Do not label the overall migration complete after the 1.11 stage.
 2. Run scripts/verify_migration.py. It builds the production images, checks
    migrations, runs functional tests, imports a database, serves HTTP through
    Nginx and recreates the containers with the same disposable named volume.
+   Before changing dependencies, keep a WSGI image built from integration HEAD.
+   Pass --from-image <previous-stage-image> for an additional synthetic database
+   rehearsal created by the preceding Django version, exercising built-in auth
+   migrations that may already be applied in the historical private backup.
 3. Run the same command with --database pointing at a private consistent backup.
    Retain the backup outside the checkout. Do not store real fixtures in Git.
    Preserve data hashes and IDs, password hashes, groups, permissions, Google

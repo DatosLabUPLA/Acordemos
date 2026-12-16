@@ -21,8 +21,11 @@ def fingerprint(path):
                 continue
             # Length-prefix each value and hash complete rows without exposing data.
             quoted = '"' + name.replace('"', '""') + '"'
+            # SQLite table rebuilds may reorder columns without changing data.
+            columns = sorted(row[1] for row in connection.execute('PRAGMA table_info(' + quoted + ')'))
+            selection = ','.join('"' + column.replace('"', '""') + '"' for column in columns)
             rows = []
-            for row in connection.execute('SELECT * FROM ' + quoted):
+            for row in connection.execute('SELECT ' + selection + ' FROM ' + quoted):
                 digest = hashlib.sha256()
                 for value in row:
                     payload = repr(value).encode('utf-8')

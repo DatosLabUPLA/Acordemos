@@ -2,7 +2,7 @@
 from __future__ import unicode_literals
 from django.contrib.auth.models import User
 from django.db import models
-from datetime import datetime
+from django.utils import timezone
 
 #----------------CAMPOS QUE LLENA EL ADMINISTRADOR-----------------------
 class TipoUnidad(models.Model):
@@ -119,7 +119,7 @@ class Integrante(models.Model):
 class Reunion(models.Model):
     id = models.AutoField(primary_key=True)
     FK_Comision = models.ForeignKey(Comision, on_delete=models.CASCADE)
-    fechaEnvio = models.DateTimeField(default=datetime.now, blank=True)
+    fechaEnvio = models.DateTimeField(default=timezone.now, blank=True)
     fechaReunion = models.DateField()
     horaReunion = models.CharField(max_length=10)
     lugar = models.CharField(max_length=50)
