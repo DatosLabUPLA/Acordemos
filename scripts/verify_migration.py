@@ -92,6 +92,7 @@ def main():
                 + execute_command + command)
         print('Functional tests and schema checks passed', flush=True)
         run(compose + ['up', '-d', '--wait', '--wait-timeout', '60'])
+        execute('django', 'python', '-m', 'pip', 'check')
         http('/', 503)
         container = run(compose + ['ps', '-q', 'django']).strip()
         if args.database:

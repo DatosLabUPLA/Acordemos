@@ -1,6 +1,7 @@
 # Acordemos en Docker
 
-Acordemos usa Python 3.5.10 y Django 1.11.7. El archivo `compose.yaml`
+Las versiones de Python y Django están fijadas en `Dockerfile` y `requirements.txt`.
+El archivo `compose.yaml`
 define Gunicorn, Nginx y el almacenamiento persistente para Coolify.
 
 La actualización incremental se coordina en `migration/STATE.md` y
