@@ -451,3 +451,42 @@
   https://pypi.org/pypi/Django/5.1.15/json.
 
 - Integrated into migración in merge a46615c.
+
+## Django 5.2 and Python 3.14 evidence
+
+- Baseline acordemos-stage-baseline:django-5.1.15-python-3.11.18 verified as
+  Django 5.1.15 / Python 3.11.18 / SQLite 3.40.1. Image ID
+  sha256:c537f415ebfdd33e6d7320ad1d78f344c488bd38b4438236d3d38b45723ad899.
+- Pinned Django 5.2.20 and Python 3.14.11, the latest patch of the highest
+  Python series supported by Django 5.2. Kept slim Bookworm. The installed
+  runtime uses SQLite 3.40.1. Verified the existing compatible pins and updated
+  social-auth-app-django to 8.3.0 and social-auth-core to 7.4.0. pip check
+  passed. Gunicorn, Pillow and ReportLab continued to work. An in-image
+  JPEG/PNG round trip passed.
+- The Google sign-in form now submits a CSRF-protected POST. The public
+  callback remains /auth/google/callback. Userinfo uses the upstream Google
+  backend so it requires a verified email. The snapshot has three email UIDs
+  and no saved Google subjects, so the current and historical identifier key
+  is explicitly email to preserve those links. No unverified legacy UID
+  migration override was enabled. The mocked flow still reuses a linked user.
+- The upstream social_django migrations 0017–0022 run on the prior image DB
+  and the historical backup. The verifier permits adding the correct
+  identifier-key metadata and still checks existing UIDs, owners and metadata,
+  plus exact stored state after container recreation. It runs shell at
+  verbosity 0 to avoid mixing auto-import diagnostics with JSON.
+- All three rehearsals passed 21 Django tests, 6 fingerprint tests, system
+  checks, migration drift checks, pip check and HTTP checks.
+  - Fresh install: acordemos-check-1bb69e1a9f97.
+  - Upgrade from Django 5.1.15 and Python 3.11.18: acordemos-check-21329fc169ec.
+  - Private backup copy: acordemos-check-ed299c5b5509.
+- Verified 31 protected tables and media through recreation. The historical
+  SQLite copy preserved 4 users, 3 Google associations, password hashes,
+  permissions and the historical attachment. The source digest matched.
+  The old copy gained 30 expected framework view permissions without grants
+  to existing users.
+- Sources: https://docs.djangoproject.com/en/5.2/releases/5.2/,
+  https://docs.djangoproject.com/en/5.2/releases/5.2.20/,
+  https://www.python.org/downloads/release/python-31411/, and
+  https://python-social-auth.readthedocs.io/en/latest/configuration/django.html.
+
+- Integrated into migración in merge 5d83623.
