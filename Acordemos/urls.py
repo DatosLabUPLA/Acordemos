@@ -3,7 +3,6 @@ from django.contrib import admin
 from social_django.views import complete as social_complete
 #VISTAS Inicio de sesion
 from django.contrib.auth import views as auth_views
-from Apps.Acordemos.views import salir
 #VISTAS Inicio
 from Apps.Acordemos.views import infoBase
 #VISTAS Lista de acuerdos /Subida y Descarga
@@ -17,12 +16,14 @@ from Apps.Acordemos.views import eliminar_reunion,reunion_list, agregar_invitado
 #VISTAS Acordemos
 from Apps.Acordemos.views import acordemos,pasarAsistencia,eliminar_asistencia,acuerdo_crear,comentarios,votacion,acuerdo_editar,pdf
 
+logout_view = auth_views.LogoutView.as_view(next_page='home')
+
 urlpatterns = [
     #URL del administrador
     re_path(r'^admin/', admin.site.urls),
     #URL's de inicio sesion de usuario
-    re_path(r'^logout/$', auth_views.LogoutView.as_view(next_page='home'), name='logout'),
-    re_path(r'^salir/$', salir, name='salir'),
+    re_path(r'^logout/$', logout_view, name='logout'),
+    re_path(r'^salir/$', logout_view, name='salir'),
     re_path(r'^login/$', auth_views.LoginView.as_view(), name='login'),
     re_path(r'^auth/google/callback$', social_complete,
         {'backend': 'google-oauth2'}, name='google-oauth-callback'),
