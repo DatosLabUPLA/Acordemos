@@ -6,8 +6,8 @@ durable task state. Update them before stopping or merging a stage.
 User objective: migrate the complete application to the newest stable Django
 and newest compatible supported Python/dependencies, preserving live SQLite
 data, Google associations, permissions and media. Complete one feature-release
-stage at a time. The current authorization is to finish the Django 3.1 stage
-and merge it into `migración`. Subsequent stages require the user to continue.
+stage at a time. When the user asks to continue, complete the next stage from
+`migration/STATE.md` and merge it into `migración` after its checks pass.
 
 Use Context7 before new library/API work and official release notes for version
 compatibility. Use Docker locally. Execute `python scripts/verify_migration.py`

@@ -5,4 +5,4 @@ from django.apps import AppConfig
 
 
 class AcordemosConfig(AppConfig):
-    name = 'Acordemos'
+    name = 'Apps.Acordemos'

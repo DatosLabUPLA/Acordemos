@@ -203,3 +203,43 @@
 - Reviewed official Django 3.0/3.0.14 release notes and PyPI distributions for
   compatible pins. Overall upgrade remains incomplete and current runtimes are
   unsupported. Keep this as a local compatibility checkpoint.
+
+## Django 3.1 evidence recorded 2026-12-15
+
+- Created upgrade/django-3.1 from integration a2e2cc2. Preserved baseline
+  acordemos-stage-baseline:django-3.0.14, verified version 3.0.14,
+  image sha256:dc4da10bfdf2b24c117b95f2d32f961199a5b45653aa51e8e85e97fad424dfbf.
+- Django 3.1.14 / Python 3.8.20. Other dependency pins retained and pip check
+  passes. No application schema changes or new application migrations needed.
+- 18 Django tests and 4 fingerprint tests pass. New validation test accepts
+  150-character User.first_name and rejects 151 characters. Existing OAuth,
+  password login, readonly/edit admin permissions, workflow, PDF, email and
+  upload tests pass.
+- Project URL patterns now use django.urls.re_path/include. Expressions,
+  route names and string-valued captured parameters are preserved. No remaining
+  django.conf.urls.url calls in project Python. External social_django URL
+  deprecations remain a dependency upgrade item before Django 4.
+- Genuine 3.0.14 -> 3.1.14 rehearsal passed at
+  .migration-results/acordemos-check-7da4f0766aa7, exercising
+  auth.0012_alter_user_first_name_max_length. Existing user/group/direct/group
+  permission values, IDs and hashes preserved. Synthetic legacy password and
+  permission-resolution checks passed; no view grants were added to users.
+- Private legacy SQLite/media rehearsal passed at
+  .migration-results/acordemos-check-0460d00f5550. All original values/counts of
+  31 protected tables, 4 users and Google associations preserved. Only 30 missing
+  framework view permissions added. Integrity/foreign keys/source digest passed;
+  database and attachments survived container recreation.
+- Final fresh-install rehearsal passed at
+  .migration-results/acordemos-check-66bdad0a2577. All three final rehearsals
+  passed the functional/schema/import/HTTP/container-recreation gates.
+- Followed Django 3.1 SHA-256 signing/session defaults; no SHA-1 compatibility
+  override introduced. Old session formats are transitional framework behavior,
+  not persistent business data. Final cutover must avoid mixed-version writers.
+- Remaining warnings are third-party collections aliases, defusedxml.cElementTree,
+  social-auth urlquote and social_django URLs. Address before Python 3.10/Django 4.
+- Temporary test resources cleaned up after each run. Master, production Coolify
+  and remote branches unchanged. Browser OAuth and SMTP remain staging gates.
+- Sources: https://docs.djangoproject.com/en/3.1/releases/3.1/ and
+  https://docs.djangoproject.com/en/3.1/releases/3.1.14/.
+
+- Integrated into migración in merge 9dd2a8d.

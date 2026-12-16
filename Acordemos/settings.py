@@ -20,6 +20,9 @@ if os.environ.get('DJANGO_HTTPS_PROXY') == '1':
     CSRF_COOKIE_SECURE = True
 
 # Application definition
+# Keep the implicit primary key type used by the existing migrations.
+DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
+
 INSTALLED_APPS = [ 'django.contrib.admin',
                    'django.contrib.auth',
                    'django.contrib.contenttypes',
