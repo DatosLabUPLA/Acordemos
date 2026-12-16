@@ -2,7 +2,7 @@ import shutil
 import tempfile
 from datetime import date
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Permission, User
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -83,6 +83,28 @@ class WorkflowTests(TestCase):
         reunion = Reunion(FK_Comision=self.comision, fechaReunion=date(2026, 12, 20),
                           horaReunion='12:00', lugar='Test')
         self.assertTrue(timezone.is_aware(reunion.fechaEnvio))
+
+    def test_staff_view_permission_is_read_only_in_admin(self):
+        reader = User.objects.create_user('reader', 'reader@example.org', 'test-password', is_staff=True)
+        reader.user_permissions.add(Permission.objects.get(
+            content_type__app_label='Acordemos', codename='view_reunion',
+        ))
+        self.client.force_login(reader, backend='django.contrib.auth.backends.ModelBackend')
+        url = reverse('admin:Acordemos_reunion_change', args=[self.reunion.pk])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(self.client.post(url, {'lugar': 'Forbidden change'}).status_code, 403)
+        self.reunion.refresh_from_db()
+        self.assertEqual(self.reunion.lugar, 'Meeting room')
+
+    def test_existing_change_permission_still_allows_admin_access(self):
+        editor = User.objects.create_user('editor', 'editor@example.org', 'test-password', is_staff=True)
+        editor.user_permissions.add(Permission.objects.get(
+            content_type__app_label='Acordemos', codename='change_reunion',
+        ))
+        self.client.force_login(editor, backend='django.contrib.auth.backends.ModelBackend')
+        response = self.client.get(reverse('admin:Acordemos_reunion_change', args=[self.reunion.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context['has_change_permission'])
 
     def test_pages_render_with_related_data(self):
         pages = [('home', {}), ('perfil', {}), ('reunionlista', {}), ('acuerdoLista', {}),
