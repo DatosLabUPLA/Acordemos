@@ -108,13 +108,16 @@ def main():
                 run(['docker', 'cp', str(target), container + ':/data/import/GestorAcuerdos.sqlite3'])
         else:
             seed = ("from django.contrib.auth.models import User,Group,Permission; "
+                    "from social_django.models import UserSocialAuth; "
                     "u=User.objects.create_user('fixture','fixture@example.org','fixture-only-password',"
                     "last_name='Legacy surname',is_staff=True); "
                     "g=Group.objects.create(name='legacy-group'); "
                     "g.permissions.add(Permission.objects.get(content_type__app_label='Acordemos',"
                     "codename='change_reunion')); u.groups.add(g); "
                     "u.user_permissions.add(Permission.objects.get(content_type__app_label='auth',"
-                    "codename='change_user'))")
+                    "codename='change_user')); "
+                    "UserSocialAuth.objects.create(user=u,provider='google-oauth2',uid=u.email,"
+                    "extra_data={'access_token':'fixture-token','nested':{'roles':['reader','writer']}})")
             if args.from_image:
                 mounts = json.loads(run(['docker', 'inspect', container]))[0]['Mounts']
                 volume = next(m['Name'] for m in mounts if m['Destination'] == '/data')

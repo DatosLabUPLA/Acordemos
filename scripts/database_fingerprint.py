@@ -5,6 +5,12 @@ import sqlite3
 import sys
 
 
+SOCIAL_JSON_COLUMNS = {
+    'social_auth_usersocialauth': 'extra_data',
+    'social_auth_partial': 'data',
+}
+
+
 def fingerprint(path):
     connection = sqlite3.connect('file:' + path + '?mode=ro', uri=True)
     try:
@@ -24,18 +30,49 @@ def fingerprint(path):
             quoted = '"' + name.replace('"', '""') + '"'
             # SQLite table rebuilds may reorder columns without changing data.
             columns = sorted(row[1] for row in connection.execute('PRAGMA table_info(' + quoted + ')'))
+            timestamps = {}
+            if name == 'social_auth_usersocialauth':
+                # social_django.0009 adds these fields to existing associations.
+                for column in ('created', 'modified'):
+                    if column in columns:
+                        values = connection.execute(
+                            'SELECT id, ' + column + ', datetime(' + column + ') FROM '
+                            + quoted + ' ORDER BY id'
+                        ).fetchall()
+                        if any(parsed is None for _, _, parsed in values):
+                            raise RuntimeError('Invalid social-auth timestamp: ' + column)
+                        timestamps[column] = hashlib.sha256(repr(values).encode('utf-8')).hexdigest()
+                        columns.remove(column)
             selection = ','.join('"' + column.replace('"', '""') + '"' for column in columns)
+            json_column = SOCIAL_JSON_COLUMNS.get(name)
             rows = []
+            stored_rows = []
             permission_rows = {}
             for row in connection.execute('SELECT ' + selection + ' FROM ' + quoted):
                 digest = hashlib.sha256()
-                for value in row:
+                stored_digest = hashlib.sha256() if json_column else None
+                for column, value in zip(columns, row):
                     payload = repr(value).encode('utf-8')
+                    if stored_digest is not None:
+                        stored_digest.update(str(len(payload)).encode('ascii') + b':' + payload)
+                    if column == json_column:
+                        # social-auth migrates legacy JSON text to Django JSONField.
+                        try:
+                            payload = json.dumps(json.loads(value), sort_keys=True,
+                                                 separators=(',', ':'), allow_nan=False).encode('utf-8')
+                        except (TypeError, ValueError):
+                            raise RuntimeError('Invalid JSON in ' + name + '.' + column) from None
                     digest.update(str(len(payload)).encode('ascii') + b':' + payload)
                 rows.append(digest.digest())
+                if stored_digest is not None:
+                    stored_rows.append(stored_digest.digest())
                 if name == 'auth_permission':
                     permission_rows[str(row[columns.index('id')])] = digest.hexdigest()
             result[name] = {'count': len(rows), 'sha256': hashlib.sha256(b''.join(sorted(rows))).hexdigest()}
+            if json_column:
+                result[name]['stored_sha256'] = hashlib.sha256(b''.join(sorted(stored_rows))).hexdigest()
+            if name == 'social_auth_usersocialauth':
+                result[name]['timestamps'] = timestamps
             if name == 'auth_permission':
                 result[name]['rows'] = permission_rows
                 result[name]['view_models'] = {
@@ -51,12 +88,19 @@ def fingerprint(path):
 
 
 def compare_fingerprints(before, after, allowed_view_models=()):
-    """Require exact preservation except new framework-generated view permissions."""
+    """Allow framework view permissions and the social-auth schema conversion."""
     if set(before) != set(after):
         raise RuntimeError('Protected table set changed')
     for name in before:
         if before[name] == after[name]:
             continue
+        if name in SOCIAL_JSON_COLUMNS and all(
+                before[name][key] == after[name][key] for key in ('count', 'sha256')):
+            # New timestamps may be backfilled, but existing ones must survive.
+            old_timestamps = before[name].get('timestamps', {})
+            new_timestamps = after[name].get('timestamps', {})
+            if all(new_timestamps.get(key) == digest for key, digest in old_timestamps.items()):
+                continue
         if name != 'auth_permission':
             raise RuntimeError('Protected table data changed: ' + name)
         old = before[name]['rows']

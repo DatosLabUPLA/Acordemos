@@ -74,6 +74,35 @@ class FingerprintTests(unittest.TestCase):
                 db.execute('DELETE FROM auth_user WHERE id=2')
             self.assertNotEqual(changed, fingerprint(path))
 
+    def test_social_json_conversion_preserves_content_and_association(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / 'social.sqlite3')
+            with closing(sqlite3.connect(path)) as db, db:
+                db.execute("CREATE TABLE social_auth_usersocialauth "
+                           "(id INTEGER, user_id INTEGER, provider TEXT, uid TEXT, extra_data TEXT)")
+                db.execute("INSERT INTO social_auth_usersocialauth VALUES (1,2,'google-oauth2','fixture',?)",
+                           ('{"roles": ["reader", "writer"], "token": "fixture"}',))
+            before = fingerprint(path)
+            with closing(sqlite3.connect(path)) as db, db:
+                db.execute("ALTER TABLE social_auth_usersocialauth "
+                           "ADD COLUMN created TEXT DEFAULT '2020-01-01 00:00:00'")
+                db.execute("UPDATE social_auth_usersocialauth SET extra_data=?",
+                           ('{"token":"fixture","roles":["reader","writer"]}',))
+            equivalent = fingerprint(path)
+            self.assertNotEqual(before, equivalent)
+            compare_fingerprints(before, equivalent)
+            for column, value in [('extra_data', '{"token":"different","roles":["reader","writer"]}'),
+                                  ('uid', 'different'), ('provider', 'different'), ('user_id', 3),
+                                  ('created', '2020-01-02 00:00:00')]:
+                with self.subTest(column=column), closing(sqlite3.connect(path)) as db:
+                    db.execute('UPDATE social_auth_usersocialauth SET ' + column + '=?', (value,))
+                    db.commit()
+                    with self.assertRaises(RuntimeError):
+                        compare_fingerprints(equivalent, fingerprint(path))
+                    db.execute("UPDATE social_auth_usersocialauth SET "
+                               "user_id=2, provider='google-oauth2', uid='fixture', extra_data=?",
+                               ('{"token":"fixture","roles":["reader","writer"]}',))
+
 
 if __name__ == '__main__':
     unittest.main()

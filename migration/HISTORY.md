@@ -243,3 +243,29 @@
   https://docs.djangoproject.com/en/3.1/releases/3.1.14/.
 
 - Integrated into migración in merge 9dd2a8d.
+
+## Django 3.2 evidence recorded 2026-12-16
+
+- Baseline image acordemos-stage-baseline:django-3.1.14 was checked with
+  python -m django --version. Image ID
+  sha256:1cd154d6f732e0c83df74400f4018e99955a0727afaa3b0df2d8c1189c7daaa4.
+- Django 3.2 automatically discovers the existing AppConfig. Its old name
+  pointed at the project package. The app now declares Apps.Acordemos as its
+  full module path and keeps the Acordemos app label. DEFAULT_AUTO_FIELD is
+  explicitly AutoField to preserve the implicit primary key type.
+- All three local Docker rehearsals passed Django checks, migration drift
+  checks, pip check, 18 Django tests and 4 fingerprint tests. No new app
+  migrations or app schema changes were required.
+- Test logs under .migration-results:
+  - Fresh install: acordemos-check-f1979b95eeca.
+  - Upgrade from the Django 3.1.14 image: acordemos-check-1b3eeb7b3d85.
+  - Historical private SQLite/media copy: acordemos-check-a1d26ba120cd.
+- In the private rehearsal, the verifier preserved original values in all 31
+  protected tables, 4 users, password hashes, permissions, Google associations
+  and the historical attachment. It allowed 30 missing framework view
+  permissions to be added, with no grants to existing users. The source digest
+  matched and the data and media passed validation after container recreation.
+- Source: https://docs.djangoproject.com/en/3.2/releases/3.2/ and
+  https://docs.djangoproject.com/en/3.2/releases/3.2.25/.
+
+- Integrated into migración in merge adc596f.
