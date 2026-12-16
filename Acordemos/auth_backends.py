@@ -9,11 +9,3 @@ class GoogleOAuth2Callback(GoogleOAuth2):
         if redirect_uri is not None:
             redirect_uri = reverse('google-oauth-callback')
         super().__init__(strategy, redirect_uri)
-
-    def user_data(self, access_token, *args, **kwargs):
-        profile = self.get_json(
-            'https://openidconnect.googleapis.com/v1/userinfo',
-            headers={'Authorization': 'Bearer ' + access_token},
-        )
-        profile['id'] = profile['sub']
-        return profile

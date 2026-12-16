@@ -31,6 +31,7 @@ def fingerprint(path):
             # SQLite table rebuilds may reorder columns without changing data.
             columns = sorted(row[1] for row in connection.execute('PRAGMA table_info(' + quoted + ')'))
             timestamps = {}
+            association_keys = None
             if name == 'social_auth_usersocialauth':
                 # social_django.0009 adds these fields to existing associations.
                 for column in ('created', 'modified'):
@@ -43,6 +44,17 @@ def fingerprint(path):
                             raise RuntimeError('Invalid social-auth timestamp: ' + column)
                         timestamps[column] = hashlib.sha256(repr(values).encode('utf-8')).hexdigest()
                         columns.remove(column)
+                if 'id_key' in columns:
+                    # social_django.0020 labels existing identifiers without changing their UIDs.
+                    keys = connection.execute(
+                        'SELECT id, provider, id_key FROM ' + quoted + ' ORDER BY id'
+                    ).fetchall()
+                    association_keys = {
+                        'sha256': hashlib.sha256(repr(keys).encode('utf-8')).hexdigest(),
+                        'google_email_backfill': all(key == 'email' for _, provider, key in keys
+                                                     if provider == 'google-oauth2'),
+                    }
+                    columns.remove('id_key')
             selection = ','.join('"' + column.replace('"', '""') + '"' for column in columns)
             json_column = SOCIAL_JSON_COLUMNS.get(name)
             rows = []
@@ -73,6 +85,8 @@ def fingerprint(path):
                 result[name]['stored_sha256'] = hashlib.sha256(b''.join(sorted(stored_rows))).hexdigest()
             if name == 'social_auth_usersocialauth':
                 result[name]['timestamps'] = timestamps
+                if association_keys is not None:
+                    result[name]['association_keys'] = association_keys
             if name == 'auth_permission':
                 result[name]['rows'] = permission_rows
                 result[name]['view_models'] = {
@@ -99,7 +113,13 @@ def compare_fingerprints(before, after, allowed_view_models=()):
             # New timestamps may be backfilled, but existing ones must survive.
             old_timestamps = before[name].get('timestamps', {})
             new_timestamps = after[name].get('timestamps', {})
-            if all(new_timestamps.get(key) == digest for key, digest in old_timestamps.items()):
+            old_keys = before[name].get('association_keys')
+            new_keys = after[name].get('association_keys')
+            keys_preserved = old_keys == new_keys or (
+                old_keys is None and new_keys is not None and new_keys['google_email_backfill']
+            )
+            if keys_preserved and all(new_timestamps.get(key) == digest
+                                      for key, digest in old_timestamps.items()):
                 continue
         if name != 'auth_permission':
             raise RuntimeError('Protected table data changed: ' + name)

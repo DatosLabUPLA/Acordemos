@@ -140,7 +140,7 @@ def main():
             run(['docker', 'cp', str(args.media) + '/.', container + ':/data/media'])
         expected_media = media_snapshot()
         run(compose + ['up', '-d', '--force-recreate', '--wait', '--wait-timeout', '60'])
-        view_models = json.loads(execute('django', 'python', 'manage.py', 'shell', '-c',
+        view_models = json.loads(execute('django', 'python', 'manage.py', 'shell', '--verbosity', '0', '-c',
             "import json; from django.apps import apps; "
             "print(json.dumps(sorted(m._meta.label_lower.lower() for m in apps.get_models() "
             "if 'view' in m._meta.default_permissions)))"))
