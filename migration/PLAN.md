@@ -50,8 +50,13 @@ stage. Do not label the overall migration complete after the 1.11 stage.
    Since Django 2.1 the verifier permits only newly generated view permissions
    for installed models declaring that default permission. It hashes all old
    permission rows by ID, keeps content types and all grants strict, and requires
-   complete view-permission coverage. After migrate, require exact snapshots
-   through container recreation, including the newly added permission rows.
+   complete view-permission coverage. Since Django 4.0 it compares the two
+   social-auth JSON payload columns by decoded content during upgrade so the
+   JSONField conversion can change serialization while preserving all values.
+   The framework may add association timestamps, and existing timestamps must
+   be preserved.
+   After migrate, verify that the stored JSON, new permission rows and all
+   other protected data remain identical through container recreation.
 4. Document fresh-install and restored-database results, expected schema changes,
    warnings and tests still requiring credentials. Google HTTP responses are
    mocked in local/CI tests; actual browser OAuth/SMTP are separate staging gates.
