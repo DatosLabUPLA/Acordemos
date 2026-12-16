@@ -2,7 +2,8 @@ import shutil
 import tempfile
 from datetime import date
 
-from django.contrib.auth.models import Permission, User
+from django.contrib.auth.models import Group, Permission, User
+from django.core.exceptions import ValidationError
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -83,6 +84,16 @@ class WorkflowTests(TestCase):
         reunion = Reunion(FK_Comision=self.comision, fechaReunion=date(2026, 12, 20),
                           horaReunion='12:00', lugar='Test')
         self.assertTrue(timezone.is_aware(reunion.fechaEnvio))
+
+    def test_group_names_allow_150_characters(self):
+        group = Group(name='g' * 150)
+        group.full_clean()
+        group.save()
+        group.refresh_from_db()
+        self.assertEqual(len(group.name), 150)
+        group.name += 'g'
+        with self.assertRaises(ValidationError):
+            group.full_clean()
 
     def test_staff_view_permission_is_read_only_in_admin(self):
         reader = User.objects.create_user('reader', 'reader@example.org', 'test-password', is_staff=True)

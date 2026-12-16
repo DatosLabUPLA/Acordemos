@@ -6,7 +6,7 @@ durable task state. Update them before stopping or merging a stage.
 User objective: migrate the complete application to the newest stable Django
 and newest compatible supported Python/dependencies, preserving live SQLite
 data, Google associations, permissions and media. Complete one feature-release
-stage at a time. The current authorization is to finish the Django 2.1 stage
+stage at a time. The current authorization is to finish the Django 2.2 stage
 and merge it into `migración`. Subsequent stages require the user to continue.
 
 Use Context7 before new library/API work and official release notes for version
@@ -25,3 +25,5 @@ the user authorizes those remote actions. Local commits/merges are authorized.
 Efficiency: read STATE.md and git status/log before scanning broadly. Use the
 verification runner logs for failures and report summaries. Cache Docker layers.
 Do not repeat successful checks without a new change or unresolved failure.
+Keep STATE.md focused on the current stage and next action. Archive completed
+older evidence in migration/HISTORY.md and read it only when relevant.
