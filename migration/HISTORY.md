@@ -128,4 +128,3 @@
   Existing application access-control behavior was not redesigned by this patch.
 - Django 1.11 and Python 3.5 remain unsupported. Stage success is a compatibility
   checkpoint, not completion of security modernization.
-
