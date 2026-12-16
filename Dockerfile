@@ -1,11 +1,11 @@
-FROM python:3.5.10-slim-buster AS application
+FROM python:3.8.20-slim-bookworm AS application
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
 WORKDIR /app
 COPY requirements.txt .
-RUN python -m pip install --no-cache-dir 'pip==20.3.4' \
+RUN python -m pip install --no-cache-dir 'pip==24.3.1' \
     && python -m pip install --no-cache-dir -r requirements.txt
 
 COPY . .

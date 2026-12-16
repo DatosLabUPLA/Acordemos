@@ -147,6 +147,15 @@ def main():
         compare_fingerprints(expected_data, migrated_data, view_models)
         if not set(view_models).issubset(set(migrated_data['auth_permission']['view_models'].values())):
             raise RuntimeError('Expected model view permissions are missing')
+        if not args.database:
+            execute('django', 'python', 'manage.py', 'shell', '-c',
+                "from django.contrib.auth.models import User; "
+                "from django.contrib.auth.hashers import check_password; "
+                "u=User.objects.get(username='fixture'); "
+                "assert check_password('fixture-only-password',u.password); "
+                "assert u.has_perm('auth.change_user'); "
+                "assert u.has_perm('Acordemos.change_reunion'); "
+                "assert not u.has_perm('Acordemos.view_reunion')")
         if media_snapshot() != expected_media:
             raise RuntimeError('Media changed after import')
         for path in ['/', '/admin/login/', '/static/css/landing-page.css', '/static/media/check.txt']:
