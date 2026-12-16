@@ -1,7 +1,8 @@
+import re
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.contrib.auth.models import User
 from social_django.models import UserSocialAuth
 
@@ -21,6 +22,24 @@ class AuthenticationTests(TestCase):
             HTTP_HOST='acordemos.datoslab.cl', secure=True,
         )
         self.assertEqual(response.status_code, 200)
+
+    @override_settings(SECURE_PROXY_SSL_HEADER=('HTTP_X_FORWARDED_PROTO', 'https'))
+    def test_admin_login_accepts_legacy_masked_csrf_cookie_over_https_proxy(self):
+        user = User.objects.create_user('staff', password='fixture-password', is_staff=True)
+        client = Client(enforce_csrf_checks=True)
+        host = 'acordemos.datoslab.cl'
+        proxy_headers = {'HTTP_HOST': host, 'HTTP_X_FORWARDED_PROTO': 'https'}
+        form = client.get('/admin/login/', **proxy_headers)
+        token = re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"',
+                          form.content.decode()).group(1)
+        # A masked form token represents the same secret as pre-4.1 cookies.
+        client.cookies['csrftoken'] = token
+        response = client.post('/admin/login/', {
+            'username': user.username, 'password': 'fixture-password',
+            'csrfmiddlewaretoken': token, 'next': '/admin/',
+        }, HTTP_ORIGIN='https://' + host, **proxy_headers)
+        self.assertRedirects(response, '/admin/', fetch_redirect_response=False)
+        self.assertEqual(client.session['_auth_user_id'], str(user.pk))
 
     def test_google_login_uses_custom_callback(self):
         response = self.client.get(
