@@ -57,10 +57,32 @@ class WorkflowTests(TestCase):
 
     def test_password_login_and_logout(self):
         self.client.logout()
-        self.assertTrue(self.client.login(username='secretary', password='test-password'))
+        self.assertEqual(self.client.get(reverse('login')).status_code, 200)
+        response = self.client.post(reverse('login'), {
+            'username': 'secretary', 'password': 'test-password', 'next': '/admin/',
+        })
+        self.assertRedirects(response, '/admin/')
         self.assertEqual(self.client.get('/admin/').status_code, 200)
-        self.assertEqual(self.client.get(reverse('salir')).status_code, 302)
+        self.assertRedirects(self.client.get(reverse('logout')), '/')
         self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_invalid_password_and_external_next_are_rejected(self):
+        self.client.logout()
+        response = self.client.post(reverse('login'), {
+            'username': 'secretary', 'password': 'invalid-password',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('_auth_user_id', self.client.session)
+        response = self.client.post(reverse('login'), {
+            'username': 'secretary', 'password': 'test-password',
+            'next': 'https://outside.example.org/',
+        })
+        self.assertRedirects(response, '/')
+
+    def test_meeting_default_is_timezone_aware(self):
+        reunion = Reunion(FK_Comision=self.comision, fechaReunion=date(2026, 12, 20),
+                          horaReunion='12:00', lugar='Test')
+        self.assertTrue(timezone.is_aware(reunion.fechaEnvio))
 
     def test_pages_render_with_related_data(self):
         pages = [('home', {}), ('perfil', {}), ('reunionlista', {}), ('acuerdoLista', {}),

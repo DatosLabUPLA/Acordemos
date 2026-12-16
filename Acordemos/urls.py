@@ -21,9 +21,9 @@ urlpatterns = [
     #URL del administrador
     url(r'^admin/', admin.site.urls),
     #URL's de inicio sesion de usuario
-    url(r'^logout/$', auth_views.logout, name='logout'),
+    url(r'^logout/$', auth_views.LogoutView.as_view(next_page='home'), name='logout'),
     url(r'^salir/$', salir, name='salir'),
-    url(r'^login/$', auth_views.login, name='login'),
+    url(r'^login/$', auth_views.LoginView.as_view(), name='login'),
     url(r'^auth/google/callback$', social_complete,
         {'backend': 'google-oauth2'}, name='google-oauth-callback'),
     url(r'^auth/', include('social_django.urls', namespace='social')),
