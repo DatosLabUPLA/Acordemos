@@ -364,3 +364,32 @@
   https://pypi.org/pypi/social-auth-core/4.9.1/json.
 
 - Integrated into migración in merge f0a2d5d.
+
+## Django 4.2 evidence
+
+- Baseline image acordemos-stage-baseline:django-4.1.13-python-3.11.18
+  verified as Django 4.1.13 / Python 3.11.18 / SQLite 3.40.1. Image ID
+  sha256:5aa0efd80917a419ce941c46f0cebe986788a10dd3a91836b105fc91d416e2b5.
+- Django 4.2.30 is the latest patch on the 4.2 series. Python 3.11 is supported
+  and SQLite 3.40.1 meets the 3.21.0 minimum. Kept the existing Python
+  image and other dependency pins. pip check verified all installed
+  requirements, including Django's asgiref and sqlparse constraints.
+- 19 Django tests and 5 fingerprint tests passed with production images.
+  The functional suite covers simulated Google OAuth and linked account reuse,
+  password login, admin permissions, workflows, uploads, PDF and local mail.
+  Django checks and migration drift checks passed. No new application
+  migrations were required.
+- Docker evidence in .migration-results:
+  - Fresh install: acordemos-check-0d88066c164b.
+  - Upgrade from Django 4.1.13: acordemos-check-5d003490487b.
+  - Private backup copy: acordemos-check-295e5ca770ed.
+- The copied historical SQLite preserved all 4 users, 3 Google associations,
+  password hashes, permissions and the historical attachment. The source
+  digest matched. Verified the 31 protected tables and media after container
+  recreation. The old copy gained the 30 expected framework view permissions
+  without assigning them to users.
+- Sources: https://docs.djangoproject.com/en/4.2/releases/4.2/,
+  https://docs.djangoproject.com/en/4.2/releases/4.2.30/, and
+  https://pypi.org/pypi/Django/4.2.30/json.
+
+- Integrated into migración in merge bb5a8bd.

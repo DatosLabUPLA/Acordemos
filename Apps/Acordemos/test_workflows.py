@@ -64,7 +64,7 @@ class WorkflowTests(TestCase):
         })
         self.assertRedirects(response, '/admin/')
         self.assertEqual(self.client.get('/admin/').status_code, 200)
-        self.assertRedirects(self.client.get(reverse('logout')), '/')
+        self.assertRedirects(self.client.post(reverse('logout')), '/')
         self.assertNotIn('_auth_user_id', self.client.session)
 
     def test_invalid_password_and_external_next_are_rejected(self):

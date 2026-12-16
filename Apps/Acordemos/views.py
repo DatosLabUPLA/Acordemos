@@ -6,7 +6,6 @@ from .forms import ConvocatoriaForm, AcuerdoForm, InvitadosForm,  TemaForm , Asi
 from .forms import ComentarioForm ,ArchivoForm, EnlaceForm, VotacionForm
 from .forms import acuerdoEstadoForm;
 from .models import Enlace, Archivo
-from django.contrib.auth import logout
 from django.shortcuts import get_object_or_404
 #mandar correo electronico a participants
 from django.conf import settings
@@ -548,11 +547,6 @@ def listaAcuerdos(request):
 
 	contexto = {'integrantes':integrantes,'acta':acta,'archivo':datosArchivo,'acuerdos':acuerdo,'votaciones':votacion,'archivos':archivo,'acuerdoAceptados':acuerdoAceptados}
 	return render(request, 'acuerdos.html', contexto)
-
-#------------------------SESION------------------------
-def salir(request):
-    logout(request)
-    return redirect('/')
 
 #INFORMACION PARA "MENU" DE CADA USUARIO
 def infoBase(request):

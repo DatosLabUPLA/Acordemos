@@ -4,6 +4,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from django.test import Client, TestCase, override_settings
 from django.contrib.auth.models import User
+from django.urls import reverse
 from social_django.models import UserSocialAuth
 
 from Acordemos.auth_backends import GoogleOAuth2Callback
@@ -52,6 +53,25 @@ class AuthenticationTests(TestCase):
             params['redirect_uri'],
             ['https://acordemos.datoslab.cl/auth/google/callback'],
         )
+
+    def test_logout_menu_and_routes_require_csrf_protected_post(self):
+        user = User.objects.create_user('member')
+        for route in ('salir', 'logout'):
+            with self.subTest(route=route):
+                client = Client(enforce_csrf_checks=True, HTTP_HOST='acordemos.datoslab.cl')
+                client.force_login(user, backend='django.contrib.auth.backends.ModelBackend')
+                home = client.get('/')
+                self.assertContains(home, '<form method="post" action="/salir/">')
+                self.assertContains(home, 'name="csrfmiddlewaretoken"')
+
+                url = reverse(route)
+                self.assertEqual(client.get(url).status_code, 405)
+                self.assertEqual(client.post(url).status_code, 403)
+                self.assertEqual(client.session['_auth_user_id'], str(user.pk))
+
+                response = client.post(url, {'csrfmiddlewaretoken': client.cookies['csrftoken'].value})
+                self.assertRedirects(response, '/')
+                self.assertNotIn('_auth_user_id', client.session)
 
     def test_google_callback_exchanges_code_and_starts_session(self):
         host = 'acordemos.datoslab.cl'
