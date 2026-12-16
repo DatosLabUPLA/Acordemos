@@ -1,13 +1,13 @@
 # Migration checkpoint
 
-Status: Django 2.0 stage complete. Overall migration incomplete.
-Base: migración 4fd800e. Integration: migración. Work: upgrade/django-2.0.
-Target for this stage: Django 2.0.13, Python 3.5.10.
-Next target after successful merge: Django 2.1.latest on upgrade/django-2.1.
+Status: Django 2.1 stage complete. Overall migration incomplete.
+Base: migración 4136886. Integration: migración. Work: upgrade/django-2.1.
+Target for this stage: Django 2.1.15, Python 3.5.10.
+Next target after successful merge: Django 2.2.latest on upgrade/django-2.2.
 
-Integration protocol for this checkpoint: commit on upgrade/django-2.0 and
+Integration protocol for this checkpoint: commit on upgrade/django-2.1 and
 merge --no-ff into migración. Confirm the resulting merge with git log before
-continuing. Next task when requested: create upgrade/django-2.1 from migración.
+continuing. Next task when requested: create upgrade/django-2.2 from migración.
 Do not repeat completed checks unless source changes or a new failure warrants it.
 
 Private backup available locally under %LOCALAPPDATA%/DatosLab/Acordemos/
@@ -16,7 +16,52 @@ Private backup available locally under %LOCALAPPDATA%/DatosLab/Acordemos/
 user and empty application tables. The backup is a November snapshot and is
 not asserted to represent current production. Do not print user identities.
 
-## Django 2.0 evidence recorded 2026-12-15
+## Django 2.1 evidence recorded 2026-12-15
+
+- Created upgrade/django-2.1 from integration merge 4136886. Preserved baseline
+  WSGI image acordemos-stage-baseline:django-2.0.13 from the previous stage,
+  image sha256:5ddb7fca8acbdcccd5f29e7811af332976591bf777a3bc29a8c82c36f1be49ca.
+- Django 2.1.15 / Python 3.5.10. Existing social-auth-app-django 2.1.0 and
+  social-auth-core 1.7.0 remain compatible under local regression tests.
+  No new application schema migrations required. Run migrate explicitly even
+  when the schema is unchanged: post_migrate creates model view permissions.
+- 16 Django tests pass, including new read-only admin access and continued
+  access using the existing change permission. Four fingerprint tests pass,
+  including rejection of changed/deleted permission rows, unauthorized new
+  permissions, changed content types, and automatic grants to existing users.
+- Replaced load staticfiles with load static in 21 templates, preserving their
+  content and line endings. Project staticfiles deprecation warnings resolved.
+- Fingerprints now protect django_content_type as well as application/auth/
+  social tables (31 tables). Only missing view permissions for installed models
+  with view in default_permissions can be added during migrate. Existing IDs,
+  permission row hashes and all direct/group grants remain strict; all expected
+  view permissions must exist afterwards. Post-upgrade snapshots must remain
+  exactly stable through recreation. This is a documented framework addition,
+  not a blanket exemption for auth_permission changes.
+- The synthetic legacy fixture now includes a group, a group-assigned change
+  permission and a directly assigned change permission, so grant preservation is
+  exercised on populated join tables as well as the private snapshot.
+- Genuine 2.0.13 -> 2.1.15 rehearsal passed at
+  .migration-results/acordemos-check-65d3a967bd1b. Exactly 30 valid view permissions
+  added; original users, group memberships/grants and row hashes preserved.
+- Private legacy SQLite/media rehearsal passed at
+  .migration-results/acordemos-check-37b52c7c61b8. Original 4 users and all protected
+  values preserved; exactly 30 valid view permissions added. SQLite integrity,
+  foreign keys, source backup digest and media/persistence checks passed.
+- Initial fresh-install Docker rehearsal passed at
+  .migration-results/acordemos-check-a33fc352002c. Final fresh rerun passed at
+  .migration-results/acordemos-check-7533d4c14488 with 16 Django tests and all
+  four verifier tests; already-present view permissions stayed unchanged.
+- pip check reports no broken requirements. All disposable test containers and
+  volumes were removed by the runner after each successful rehearsal.
+- Remaining third-party warning: social_django JSONField.from_db_value(context)
+  deprecated for Django 3.0. No project warnings remain in current test output.
+- Production Coolify, master and remote branches were not changed. Real Google
+  OAuth/browser credentials and SMTP remain staging verification gates.
+- Sources: https://docs.djangoproject.com/en/2.1/releases/2.1/
+  and https://docs.djangoproject.com/en/2.1/releases/2.1.15/.
+
+## Previous Django 2.0 evidence recorded 2026-12-15
 
 - Created upgrade/django-2.0 from integration merge 4fd800e.
 - Django 2.0.13, Python 3.5.10, social-auth-app-django 2.1.0 and
@@ -85,7 +130,7 @@ not asserted to represent current production. Do not print user identities.
   checkout v7.0.1 and setup-python v7.1.0 refs verified against official GitHub
   tag refs and pinned to commit SHA; checkout credential persistence disabled.
 
-## Previous follow-up before Django 2.0 (resolved by this stage)
+## Previous follow-up before Django 2.0 (resolved by Django 2.0 stage)
 
 - social-auth-app-django 2.0.0/social-auth-core 1.5.0 emit RemovedInDjango20Warning
   for core.urlresolvers, field.rel and callable is_authenticated. Select matching
@@ -102,11 +147,11 @@ not asserted to represent current production. Do not print user identities.
 
 ## Next-stage instructions
 
-After confirming the Django 2.0 merge, create upgrade/django-2.1 from migración
+After confirming the Django 2.1 merge, create upgrade/django-2.2 from migración
 when authorized. Keep a baseline WSGI image from this commit before editing.
-Read 2.1 release notes and compatible Python/social-auth versions. Run fresh,
+Read 2.2 release notes and compatible Python/social-auth versions. Run fresh,
 --from-image and private-backup checks. Review any framework-created permission
 rows explicitly and preserve existing permission IDs/assignments when adapting
 invariants for a documented schema change. Never broadly disable fingerprint
-checks to allow new framework metadata. Django 2.0/Python 3.5 are intermediate
+checks to allow new framework metadata. Django 2.1/Python 3.5 are intermediate
 unsupported runtimes; the overall supported-version objective remains pending.

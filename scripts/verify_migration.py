@@ -11,6 +11,7 @@ import sys
 import tempfile
 import uuid
 
+from database_fingerprint import compare_fingerprints
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -105,9 +106,14 @@ def main():
                     source.close()
                 run(['docker', 'cp', str(target), container + ':/data/import/GestorAcuerdos.sqlite3'])
         else:
-            seed = ("from django.contrib.auth.models import User; "
-                    "User.objects.create_user('fixture','fixture@example.org','fixture-only-password',"
-                    "last_name='Legacy surname')")
+            seed = ("from django.contrib.auth.models import User,Group,Permission; "
+                    "u=User.objects.create_user('fixture','fixture@example.org','fixture-only-password',"
+                    "last_name='Legacy surname',is_staff=True); "
+                    "g=Group.objects.create(name='legacy-group'); "
+                    "g.permissions.add(Permission.objects.get(content_type__app_label='Acordemos',"
+                    "codename='change_reunion')); u.groups.add(g); "
+                    "u.user_permissions.add(Permission.objects.get(content_type__app_label='auth',"
+                    "codename='change_user'))")
             if args.from_image:
                 mounts = json.loads(run(['docker', 'inspect', container]))[0]['Mounts']
                 volume = next(m['Name'] for m in mounts if m['Destination'] == '/data')
@@ -130,10 +136,16 @@ def main():
             run(['docker', 'cp', str(args.media) + '/.', container + ':/data/media'])
         expected_media = media_snapshot()
         run(compose + ['up', '-d', '--force-recreate', '--wait', '--wait-timeout', '60'])
+        view_models = json.loads(execute('django', 'python', 'manage.py', 'shell', '-c',
+            "import json; from django.apps import apps; "
+            "print(json.dumps(sorted(m._meta.label_lower.lower() for m in apps.get_models() "
+            "if 'view' in m._meta.default_permissions)))"))
         execute('django', 'setpriv', '--reuid=10001', '--regid=10001', '--clear-groups',
                 'python', 'manage.py', 'migrate', '--noinput')
-        if snapshot() != expected_data:
-            raise RuntimeError('Existing application/authentication data changed after migrate')
+        migrated_data = snapshot()
+        compare_fingerprints(expected_data, migrated_data, view_models)
+        if not set(view_models).issubset(set(migrated_data['auth_permission']['view_models'].values())):
+            raise RuntimeError('Expected model view permissions are missing')
         if media_snapshot() != expected_media:
             raise RuntimeError('Media changed after import')
         for path in ['/', '/admin/login/', '/static/css/landing-page.css', '/static/media/check.txt']:
@@ -142,7 +154,7 @@ def main():
         # Destroy containers, retain this test project's volume, then recreate.
         run(compose + ['down'])
         run(compose + ['up', '-d', '--wait', '--wait-timeout', '60'])
-        if snapshot() != expected_data:
+        if snapshot() != migrated_data:
             raise RuntimeError('Data changed across container recreation')
         if media_snapshot() != expected_media:
             raise RuntimeError('Media changed across container recreation')
@@ -155,6 +167,8 @@ def main():
                   'source': 'private-backup' if args.database else 'synthetic',
                   'from_image': args.from_image,
                   'tables': expected_data, 'source_unchanged': True,
+                  'new_view_permissions': migrated_data.get('auth_permission', {}).get('count', 0)
+                                          - expected_data.get('auth_permission', {}).get('count', 0),
                   'container_recreation': True, 'media_files': len(expected_media)}
         (evidence / 'result.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
         print('PASS Django {} / Python {}; import, data and persistence verified. {}'.format(

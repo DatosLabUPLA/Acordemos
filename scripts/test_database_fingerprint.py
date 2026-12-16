@@ -4,10 +4,49 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 
-from database_fingerprint import fingerprint
+from database_fingerprint import compare_fingerprints, fingerprint
 
 
 class FingerprintTests(unittest.TestCase):
+    def permissions_fixture(self, path):
+        with closing(sqlite3.connect(path)) as db, db:
+            db.executescript(
+                "CREATE TABLE django_content_type (id INTEGER, app_label TEXT, model TEXT);"
+                "INSERT INTO django_content_type VALUES (1,'Acordemos','reunion');"
+                "CREATE TABLE auth_permission (id INTEGER, content_type_id INTEGER, codename TEXT, name TEXT);"
+                "INSERT INTO auth_permission VALUES (10,1,'change_reunion','Can change reunion');"
+                "CREATE TABLE auth_user_user_permissions (id INTEGER,user_id INTEGER,permission_id INTEGER);"
+                "INSERT INTO auth_user_user_permissions VALUES (1,1,10);"
+            )
+
+    def test_only_new_view_permissions_are_allowed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / 'permissions.sqlite3')
+            self.permissions_fixture(path)
+            before = fingerprint(path)
+            with closing(sqlite3.connect(path)) as db, db:
+                db.execute("INSERT INTO auth_permission VALUES (11,1,'view_reunion','Can view reunion')")
+            compare_fingerprints(before, fingerprint(path), ['acordemos.reunion'])
+
+    def test_unexpected_permission_or_grant_changes_are_rejected(self):
+        statements = [
+            "UPDATE auth_permission SET name='Changed' WHERE id=10",
+            "DELETE FROM auth_permission WHERE id=10",
+            "INSERT INTO auth_permission VALUES (11,1,'delete_reunion','Can delete reunion')",
+            "INSERT INTO auth_permission VALUES (11,1,'view_missing','Invalid view')",
+            "INSERT INTO auth_user_user_permissions VALUES (2,1,11)",
+            "UPDATE django_content_type SET model='other' WHERE id=1",
+        ]
+        for statement in statements:
+            with self.subTest(statement=statement), tempfile.TemporaryDirectory() as directory:
+                path = str(Path(directory) / 'permissions.sqlite3')
+                self.permissions_fixture(path)
+                before = fingerprint(path)
+                with closing(sqlite3.connect(path)) as db, db:
+                    db.execute(statement)
+                with self.assertRaises(RuntimeError):
+                    compare_fingerprints(before, fingerprint(path), ['acordemos.reunion'])
+
     def test_column_and_row_order_do_not_change_fingerprint(self):
         with tempfile.TemporaryDirectory() as directory:
             left = str(Path(directory) / 'left.sqlite3')

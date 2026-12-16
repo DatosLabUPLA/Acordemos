@@ -47,6 +47,11 @@ stage. Do not label the overall migration complete after the 1.11 stage.
    provider/UID associations and attached media. For deliberate transformations,
    add an explicit data migration and targeted invariant test; do not disable
    verification just to get a pass. Preserve old migration files.
+   Since Django 2.1 the verifier permits only newly generated view permissions
+   for installed models declaring that default permission. It hashes all old
+   permission rows by ID, keeps content types and all grants strict, and requires
+   complete view-permission coverage. After migrate, require exact snapshots
+   through container recreation, including the newly added permission rows.
 4. Document fresh-install and restored-database results, expected schema changes,
    warnings and tests still requiring credentials. Google HTTP responses are
    mocked in local/CI tests; actual browser OAuth/SMTP are separate staging gates.
