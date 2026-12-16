@@ -1,4 +1,4 @@
-FROM python:3.11.18-slim-bookworm AS application
+FROM python:3.14.11-slim-bookworm AS application
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1

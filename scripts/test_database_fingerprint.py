@@ -104,5 +104,28 @@ class FingerprintTests(unittest.TestCase):
                                ('{"token":"fixture","roles":["reader","writer"]}',))
 
 
+    def test_google_identifier_backfill_preserves_the_existing_association(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / 'google.sqlite3')
+            with closing(sqlite3.connect(path)) as db, db:
+                db.execute("CREATE TABLE social_auth_usersocialauth "
+                           "(id INTEGER, user_id INTEGER, provider TEXT, uid TEXT, extra_data TEXT)")
+                db.execute("INSERT INTO social_auth_usersocialauth "
+                           "VALUES (1,2,'google-oauth2','fixture@example.org','{}')")
+            before = fingerprint(path)
+            with closing(sqlite3.connect(path)) as db, db:
+                db.execute("ALTER TABLE social_auth_usersocialauth ADD COLUMN id_key TEXT DEFAULT 'sub'")
+            with self.assertRaises(RuntimeError):
+                compare_fingerprints(before, fingerprint(path))
+            with closing(sqlite3.connect(path)) as db, db:
+                db.execute("UPDATE social_auth_usersocialauth SET id_key='email'")
+            migrated = fingerprint(path)
+            compare_fingerprints(before, migrated)
+            with closing(sqlite3.connect(path)) as db, db:
+                db.execute("UPDATE social_auth_usersocialauth SET id_key=''")
+            with self.assertRaises(RuntimeError):
+                compare_fingerprints(migrated, fingerprint(path))
+
+
 if __name__ == '__main__':
     unittest.main()

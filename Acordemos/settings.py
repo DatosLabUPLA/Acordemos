@@ -130,6 +130,9 @@ LOGIN_REDIRECT_URL = 'home'
 SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = os.environ.get('GOOGLE_OAUTH2_KEY', '')
 #Secreto de Cliente
 SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = os.environ.get('GOOGLE_OAUTH2_SECRET', '')
+# Existing associations were created with email UIDs and have no saved Google sub.
+SOCIAL_AUTH_GOOGLE_OAUTH2_ID_KEY = 'email'
+SOCIAL_AUTH_OLD_ID_KEYS = {'google-oauth2': 'email'}
 
 #Direccion donde se almacenaran los archivos
 MEDIA_ROOT = os.path.join(DATA_DIR, 'media')

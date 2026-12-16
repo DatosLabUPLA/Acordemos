@@ -54,8 +54,9 @@ stage. Do not label the overall migration complete after the 1.11 stage.
    social-auth JSON payload columns by decoded content during upgrade so the
    JSONField conversion can change serialization while preserving all values.
    The framework may add association timestamps, and existing timestamps must
-   be preserved.
-   After migrate, verify that the stored JSON, new permission rows and all
+   be preserved. The social-auth identifier backfill may also label the
+   existing Google UIDs as email, while preserving the UIDs and their owners.
+   After migrate, verify that the stored JSON, identifier keys, new permission rows and all
    other protected data remain identical through container recreation.
 4. Document fresh-install and restored-database results, expected schema changes,
    warnings and tests still requiring credentials. Google HTTP responses are
