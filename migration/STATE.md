@@ -1,13 +1,13 @@
 # Migration checkpoint
 
-Status: Django 3.0 stage complete. Overall migration incomplete.
-Base: migración bd3cae8. Integration: migración. Work: upgrade/django-3.0.
-Target for this stage: Django 3.0.14, Python 3.8.20. Python bridge validated on Django 2.2.
-Next target after successful merge: Django 3.1.latest on upgrade/django-3.1.
+Status: Django 3.1 stage complete; merge into migración after committing this checkpoint. Overall migration incomplete.
+Base: migración a2e2cc2. Integration: migración. Work: upgrade/django-3.1.
+Target for this stage: Django 3.1.14, Python 3.8.20.
+Next target after successful merge: Django 3.2.latest on upgrade/django-3.2.
 
-Integration protocol for this checkpoint: commit on upgrade/django-3.0 and
+Integration protocol for this checkpoint: commit on upgrade/django-3.1 and
 merge --no-ff into migración. Confirm the resulting merge with git log before
-continuing. Next task when requested: create upgrade/django-3.1 from migración.
+continuing. Next task when requested: create upgrade/django-3.2 from migración.
 Do not repeat completed checks unless source changes or a new failure warrants it.
 
 Private backup available locally under %LOCALAPPDATA%/DatosLab/Acordemos/
@@ -19,58 +19,59 @@ not asserted to represent current production. Do not print user identities.
 Prior-stage evidence is in migration/HISTORY.md. Read it only when investigating
 a regression or reconstructing a previous baseline.
 
-## Django 3.0 evidence recorded 2026-12-15
+## Django 3.1 evidence recorded 2026-12-15
 
-- Created upgrade/django-3.0 from integration bd3cae8. Kept prior image
-  acordemos-stage-baseline:django-2.2.28 (Django 2.2.28/Python 3.5.10),
-  sha256:13e2105c41bd133a9d9f3e9c8eb2f1446fe83203f47e7bc5f2f7042f3ffc3a50.
-- Python 3.8.20 slim-bookworm is an overlap supported by Django 2.2 and 3.0.
-  pip upgraded to 24.3.1 for this interpreter. Pillow 7.2.0 and ReportLab 3.5.68
-  install compatible wheels and pass upload/PDF tests. Gunicorn stays 20.1.0.
-- social-auth-app-django 3.1.0 removes the old JSONField.from_db_value(context)
-  signature and preserves the existing migration graph and Google email UID
-  association. social-auth-core stays 1.7.0 for this incremental step.
-- Initial Python bridge exposed defusedxml 0.5.0 ElementTree incompatibility.
-  Upgraded defusedxml to 0.7.1 and python3-openid to 3.2.0, with pip constraints
-  and tests passing. Do not revert these pins on Python 3.8.
-- Complete Python bridge (Django 2.2.28/Python 3.8.20 from old Python 3.5 image)
-  passed at .migration-results/acordemos-check-170efdcc2461. Retained image
-  acordemos-stage-baseline:django-2.2.28-python3.8. Anonymous HTTPS GET to Google
-  userinfo succeeded at TLS and returned expected HTTP 401 without credentials.
-- Django 3.0.14 stage-to-stage upgrade passed at
-  .migration-results/acordemos-check-ea6062c0f490. Verifier now also checks the
-  legacy synthetic user's password using check_password without a setter,
-  direct/group permission resolution, and absence of automatic view grants.
-  It does not rewrite that user's password hash as part of verification.
+- Created upgrade/django-3.1 from integration a2e2cc2. Preserved baseline
+  acordemos-stage-baseline:django-3.0.14, verified version 3.0.14,
+  image sha256:dc4da10bfdf2b24c117b95f2d32f961199a5b45653aa51e8e85e97fad424dfbf.
+- Django 3.1.14 / Python 3.8.20. Other dependency pins retained and pip check
+  passes. No application schema changes or new application migrations needed.
+- 18 Django tests and 4 fingerprint tests pass. New validation test accepts
+  150-character User.first_name and rejects 151 characters. Existing OAuth,
+  password login, readonly/edit admin permissions, workflow, PDF, email and
+  upload tests pass.
+- Project URL patterns now use django.urls.re_path/include. Expressions,
+  route names and string-valued captured parameters are preserved. No remaining
+  django.conf.urls.url calls in project Python. External social_django URL
+  deprecations remain a dependency upgrade item before Django 4.
+- Genuine 3.0.14 -> 3.1.14 rehearsal passed at
+  .migration-results/acordemos-check-7da4f0766aa7, exercising
+  auth.0012_alter_user_first_name_max_length. Existing user/group/direct/group
+  permission values, IDs and hashes preserved. Synthetic legacy password and
+  permission-resolution checks passed; no view grants were added to users.
 - Private legacy SQLite/media rehearsal passed at
-  .migration-results/acordemos-check-b7bca4bdcc68. Original 4 users and all values
-  in 31 protected tables preserved, including Google associations and grants.
-  Only the 30 missing framework view permissions were added. SQLite integrity,
-  foreign keys, source digest, media and container-recreation checks passed.
-- 17 Django tests and 4 fingerprint tests pass. System/model migration checks
-  and pip check pass. No application model changes or migrations needed.
-  Final fresh-install rehearsal passed at
-  .migration-results/acordemos-check-8cfb311d2c91, including synthetic password
-  verification and direct/group permission resolution after migration.
-- Temporary test projects/volumes cleaned up by runner. Production Coolify,
-  master and remote branches were not modified. Browser OAuth/SMTP remain
-  staging gates; local OAuth HTTP calls are mocked.
-- Reviewed official Django 3.0/3.0.14 release notes and PyPI distributions for
-  compatible pins. Overall upgrade remains incomplete and current runtimes are
-  unsupported. Keep this as a local compatibility checkpoint.
+  .migration-results/acordemos-check-0460d00f5550. All original values/counts of
+  31 protected tables, 4 users and Google associations preserved. Only 30 missing
+  framework view permissions added. Integrity/foreign keys/source digest passed;
+  database and attachments survived container recreation.
+- Final fresh-install rehearsal passed at
+  .migration-results/acordemos-check-66bdad0a2577. All three final rehearsals
+  passed the functional/schema/import/HTTP/container-recreation gates.
+- Followed Django 3.1 SHA-256 signing/session defaults; no SHA-1 compatibility
+  override introduced. Old session formats are transitional framework behavior,
+  not persistent business data. Final cutover must avoid mixed-version writers.
+- Remaining warnings are third-party collections aliases, defusedxml.cElementTree,
+  social-auth urlquote and social_django URLs. Address before Python 3.10/Django 4.
+- Temporary test resources cleaned up after each run. Master, production Coolify
+  and remote branches unchanged. Browser OAuth and SMTP remain staging gates.
+- Sources: https://docs.djangoproject.com/en/3.1/releases/3.1/ and
+  https://docs.djangoproject.com/en/3.1/releases/3.1.14/.
 
 ## Next-stage instructions
 
-After confirming the Django 3.0 merge, create upgrade/django-3.1 from migración
-when authorized. Keep a baseline WSGI image before editing. Read the 3.1 release
-notes and run fresh, --from-image and private-backup gates. Python 3.8.20 is
-already validated; select a newer interpreter only with an explicit overlapping
-compatibility rehearsal. Review Django built-in auth schema migrations and
-prove existing user names/password hashes/permissions remain intact.
+After confirming the Django 3.1 merge, create upgrade/django-3.2 from migración
+when authorized. Keep the validated WSGI image before editing. Read the 3.2
+release notes, review default auto-field choices and preserve existing primary
+key types/values. Run fresh, --from-image and private-backup checks. Keep the
+single compose.yaml and existing volume identity.
 
-Remaining third-party warnings must be addressed before Python 3.10/Django 4:
-pytz/urllib3/social-core use collections aliases, python3-openid probes deprecated
-defusedxml.cElementTree, and social-auth uses django.utils.http.urlquote.
-Django 3.0 and Python 3.8 remain unsupported intermediate runtimes. The complete
-supported-version objective, real staging OAuth/SMTP and final cutover automation
-remain pending.
+Before Django 4/Python 3.10, update third-party dependencies still using
+collections aliases, defusedxml.cElementTree, django.utils.http.urlquote and
+django.conf.urls.url. Project routes now use re_path and retain regex/string
+parameter behavior. Django 3.1's signature/session defaults use SHA-256; no
+legacy SHA-1 override was added. Final deployment should quiesce writers rather
+than mix old and new workers on the live SQLite file.
+
+Django 3.1 and Python 3.8 remain unsupported intermediate runtimes. The supported
+runtime objective, real staging OAuth/SMTP and final cutover automation remain
+pending. Prior stage evidence is archived in HISTORY.md.

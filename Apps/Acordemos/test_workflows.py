@@ -95,6 +95,16 @@ class WorkflowTests(TestCase):
         with self.assertRaises(ValidationError):
             group.full_clean()
 
+    def test_user_first_name_allows_150_characters(self):
+        self.user.first_name = 'N' * 150
+        self.user.full_clean()
+        self.user.save()
+        self.user.refresh_from_db()
+        self.assertEqual(len(self.user.first_name), 150)
+        self.user.first_name += 'N'
+        with self.assertRaises(ValidationError):
+            self.user.full_clean()
+
     def test_staff_view_permission_is_read_only_in_admin(self):
         reader = User.objects.create_user('reader', 'reader@example.org', 'test-password', is_staff=True)
         reader.user_permissions.add(Permission.objects.get(
