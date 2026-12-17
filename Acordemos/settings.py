@@ -153,7 +153,7 @@ EMAIL_BACKEND = os.environ.get(
 )
 
 # Para mandar correo
-EMAIL_USE_TLS = True
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', '1') == '1'
 EMAIL_USE_SSL = False
 EMAIL_HOST = os.environ.get('EMAIL_HOST') or 'localhost'
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT') or '587')

@@ -9,7 +9,7 @@ services:
       django:
         condition: service_healthy
     volumes:
-      - acordemos-data:/srv/data:ro
+      - acordemos-staging-data:/srv/data:ro
     restart: unless-stopped
 
   django:
@@ -24,12 +24,14 @@ services:
       DJANGO_SECRET_KEY: "${DJANGO_SECRET_KEY:?}"
       GOOGLE_OAUTH2_KEY: "${GOOGLE_OAUTH2_KEY:-}"
       GOOGLE_OAUTH2_SECRET: "${GOOGLE_OAUTH2_SECRET:-}"
-      DJANGO_EMAIL_BACKEND: "${DJANGO_EMAIL_BACKEND:-django.core.mail.backends.dummy.EmailBackend}"
-      EMAIL_HOST: "${EMAIL_HOST:-}"
-      EMAIL_PORT: "${EMAIL_PORT:-587}"
-      EMAIL_HOST_USER: "${EMAIL_HOST_USER:-}"
-      EMAIL_HOST_PASSWORD: "${EMAIL_HOST_PASSWORD:-}"
-      DEFAULT_FROM_EMAIL: "${DEFAULT_FROM_EMAIL:-}"
+      DJANGO_EMAIL_BACKEND: django.core.mail.backends.smtp.EmailBackend
+      EMAIL_HOST: mailpit
+      EMAIL_PORT: "1025"
+      EMAIL_USE_TLS: "0"
+      DEFAULT_FROM_EMAIL: acordemos-staging@example.test
+    depends_on:
+      mailpit:
+        condition: service_healthy
     command:
       - sh
       - -ec
@@ -43,10 +45,15 @@ services:
         fi
         chown -R 10001:10001 /data/media
         chmod -R u=rwX,go=rX /data/media
+        setpriv --reuid=10001 --regid=10001 --clear-groups python manage.py migrate --noinput
+        setpriv --reuid=10001 --regid=10001 --clear-groups python -m scripts.staging_smtp_probe
         exec setpriv --reuid=10001 --regid=10001 --clear-groups \
           gunicorn --bind 0.0.0.0:8000 --workers 1 Acordemos.wsgi:application
     volumes:
-      - acordemos-data:/data
+      - acordemos-staging-data:/data
+    networks:
+      - default
+      - smtp-sandbox
     healthcheck:
       test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2).close()"]
       interval: 5s
@@ -54,5 +61,15 @@ services:
       retries: 6
     restart: unless-stopped
 
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    networks:
+      - smtp-sandbox
+    restart: unless-stopped
+
 volumes:
-  acordemos-data:
+  acordemos-staging-data:
+
+networks:
+  smtp-sandbox:
+    internal: true
