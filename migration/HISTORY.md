@@ -490,3 +490,31 @@
   https://python-social-auth.readthedocs.io/en/latest/configuration/django.html.
 
 - Integrated into migración in merge 5d83623.
+
+## Django 6.0 evidence
+
+- Baseline acordemos-stage-baseline:django-5.2.20-python-3.14.11 verified as
+  Django 5.2.20 / Python 3.14.11 / SQLite 3.40.1. Image ID
+  sha256:1092777bfa3e422adc9e4c13bf75a0e26c514d50370c655a4e20689ed6664f2d.
+- Pinned Django 6.0.11. Python 3.14.11 and SQLite 3.40.1 are compatible.
+  Existing asgiref, sqlparse and other dependencies passed pip check. Kept
+  the explicit AutoField setting to preserve the original primary key type
+  across Django 6.0's default change. No application changes or new app
+  migrations were required.
+- 21 Django tests and 6 fingerprint tests passed. The suite covers simulated
+  Google OAuth, linked account reuse, CSRF-protected login and logout, admin
+  permissions, workflows, file uploads, PDF generation and local email.
+- Docker evidence in .migration-results:
+  - Fresh install: acordemos-check-ff2cea60808d.
+  - Upgrade from Django 5.2.20: acordemos-check-3313e4b95b49.
+  - Private backup copy: acordemos-check-f48f34750bc9.
+- The historical SQLite copy preserved 4 users, 3 Google associations,
+  password hashes, permissions and the historical attachment. Verified the 31
+  protected tables, Google identifier keys and media after container recreation.
+  The source digest matched. Only 30 expected framework view permissions were
+  added to the old copy, with no new grants to users.
+- Sources: https://docs.djangoproject.com/en/6.0/releases/6.0/,
+  https://docs.djangoproject.com/en/6.0/releases/6.0.11/, and
+  https://pypi.org/pypi/Django/6.0.11/json.
+
+- Integrated into migración in merge c744a97.
