@@ -1,17 +1,17 @@
-FROM python:3.5.10-slim-buster AS application
+FROM python:3.15.3-slim-bookworm AS application
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
 WORKDIR /app
 COPY requirements.txt .
-RUN python -m pip install --no-cache-dir 'pip==20.3.4' \
+RUN python -m pip install --no-cache-dir 'pip==26.3.1' \
     && python -m pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
 FROM application AS wsgi
-RUN python -m pip install --no-cache-dir --only-binary=:all: gunicorn==20.1.0 \
+RUN python -m pip install --no-cache-dir --only-binary=:all: gunicorn==27.0.1 \
     && mkdir -p /tmp/acordemos-build/media \
     && DJANGO_SECRET_KEY=collectstatic-build-only ACORDEMOS_DATA_DIR=/tmp/acordemos-build \
         python manage.py collectstatic --noinput \

@@ -20,6 +20,9 @@ if os.environ.get('DJANGO_HTTPS_PROXY') == '1':
     CSRF_COOKIE_SECURE = True
 
 # Application definition
+# Keep the implicit primary key type used by the existing migrations.
+DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
+
 INSTALLED_APPS = [ 'django.contrib.admin',
                    'django.contrib.auth',
                    'django.contrib.contenttypes',
@@ -105,7 +108,6 @@ TIME_ZONE = 'America/Santiago'
 
 USE_I18N = True
 
-USE_L10N = True
 
 USE_TZ = True
 
@@ -113,7 +115,6 @@ USE_TZ = True
 #Backends de autentificacion de Login Gmail
 AUTHENTICATION_BACKENDS = (
     'social_core.backends.open_id.OpenIdAuth',  # for Google authentication
-    'social_core.backends.google.GoogleOpenId',  # for Google authentication
     'Acordemos.auth_backends.GoogleOAuth2Callback',
 
     'django.contrib.auth.backends.ModelBackend',
@@ -129,6 +130,9 @@ LOGIN_REDIRECT_URL = 'home'
 SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = os.environ.get('GOOGLE_OAUTH2_KEY', '')
 #Secreto de Cliente
 SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = os.environ.get('GOOGLE_OAUTH2_SECRET', '')
+# Existing associations were created with email UIDs and have no saved Google sub.
+SOCIAL_AUTH_GOOGLE_OAUTH2_ID_KEY = 'email'
+SOCIAL_AUTH_OLD_ID_KEYS = {'google-oauth2': 'email'}
 
 #Direccion donde se almacenaran los archivos
 MEDIA_ROOT = os.path.join(DATA_DIR, 'media')
